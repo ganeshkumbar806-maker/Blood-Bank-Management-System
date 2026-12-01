@@ -1,0 +1,8 @@
+<?php
+require_once __DIR__ . '/../config/bootstrap.php'; require_role('admin');
+if ($_SERVER['REQUEST_METHOD']==='POST') { verify_csrf(); $id=(int)($_POST['user_id']??0); $status=$_POST['status']??'active'; if(in_array($status,['active','inactive','suspended'],true)){ $s=$pdo->prepare('UPDATE users SET account_status=? WHERE user_id=? AND user_id IN (SELECT user_id FROM donors)'); $s->execute([$status,$id]); log_action($pdo,'Changed donor account status','users',$id); flash('Donor account updated.'); } redirect('/LifeConnect/admin/donors.php');}
+page_start('Donor management'); require __DIR__ . '/../includes/nav.php';
+$rows=$pdo->query("SELECT d.donor_id,u.user_id,u.full_name,u.email,u.phone,u.account_status,bg.group_code,d.city FROM donors d JOIN users u ON u.user_id=d.user_id JOIN blood_groups bg ON bg.blood_group_id=d.blood_group_id ORDER BY u.full_name")->fetchAll();
+echo '<div class="card table-wrap"><table><tr><th>Donor</th><th>Email</th><th>Phone</th><th>Blood group</th><th>City</th><th>Status</th><th>Action</th></tr>';
+foreach($rows as $r){echo '<tr><td>'.e($r['full_name']).'</td><td>'.e($r['email']).'</td><td>'.e($r['phone']).'</td><td>'.e($r['group_code']).'</td><td>'.e($r['city']).'</td><td>'.e($r['account_status']).'</td><td><form method="post" class="inline"><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="user_id" value="'.(int)$r['user_id'].'"><select name="status"><option>active</option><option>inactive</option><option>suspended</option></select><button class="btn small">Save</button></form></td></tr>';}
+echo '</table></div>'; page_end();
